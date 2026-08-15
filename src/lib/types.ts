@@ -80,6 +80,44 @@ export interface SectorStatus {
   clients: SectorClient[];
 }
 
+/* ── Spectrum regulation ──────────────────────────────────────────── */
+
+/** which rule set the frequency plan is judged against */
+export type RegRegion = "etsi" | "fcc" | "off";
+
+/** one contiguous slice of spectrum with a single set of rules */
+export interface RegZone {
+  from: number;
+  to: number;
+  /** e.g. "U-NII-2C", "Weather radar" */
+  label: string;
+  /** false = no WAS/RLAN allocation here (aeronautical, radiolocation, ITS …) */
+  allowed: boolean;
+  /** radar detection (DFS) mandatory before and during use */
+  dfs: boolean;
+  /** channel availability check before first transmit, seconds (0 / 60 / 600) */
+  cacSec: number;
+  /** max EIRP, dBm — null when the band is not usable at all */
+  maxEirpDbm: number | null;
+  indoorOnly: boolean;
+  note?: string;
+}
+
+/** worst-case rules across a channel's whole occupied bandwidth */
+export interface RegVerdict {
+  allowed: boolean;
+  dfs: boolean;
+  /** longest CAC any touched zone demands */
+  cacSec: number;
+  /** lowest EIRP ceiling any touched zone imposes */
+  maxEirpDbm: number | null;
+  indoorOnly: boolean;
+  /** every zone the channel overlaps — more than one means it straddles a boundary */
+  zones: RegZone[];
+  /** short human summary, e.g. "U-NII-2C · 1 W · DFS 60 s" */
+  label: string;
+}
+
 export interface DetectedNetwork {
   id: string; // bssid
   ssid: string;
@@ -145,6 +183,8 @@ export interface ChannelStat {
   /** readings behind the least-measured bin in this window */
   samples: number;
   confidence: Confidence;
+  /** spectrum rules for this window; null when no region is selected */
+  reg: RegVerdict | null;
 }
 
 /** contiguous spectrum region with energy not attributable to Wi-Fi */
@@ -202,7 +242,14 @@ export interface Recommendation {
    * cleanest contiguous wider blocks (40/80 MHz) — scored by their WORST
    * member channel, since one busy channel ruins the whole bond
    */
-  blocks: { width: number; freq: number; from: number; to: number; score: number }[];
+  blocks: {
+    width: number;
+    freq: number;
+    from: number;
+    to: number;
+    score: number;
+    reg: RegVerdict | null;
+  }[];
 }
 
 export interface ScanSnapshot {

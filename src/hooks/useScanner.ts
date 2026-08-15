@@ -10,7 +10,7 @@ import {
   recommend,
   synthesizeSpectrum,
 } from "@/lib/analysis";
-import { useStoredJson } from "@/lib/clientStore";
+import { useStoredJson, useStoredString } from "@/lib/clientStore";
 import { uid } from "@/lib/utils";
 import type {
   Band,
@@ -19,6 +19,7 @@ import type {
   DeviceInfo,
   FreqUsagePoint,
   InterferenceRegion,
+  RegRegion,
   ScanListInfo,
   ScanMode,
   ScanSnapshot,
@@ -73,6 +74,15 @@ export function useScanner() {
   const [mode, setMode] = useState<ScanMode>("scan");
   /** channel width the operator deploys — drives the congestion profile */
   const [width, setWidth] = useState(20);
+  /** spectrum rules the plan is judged against (persisted across sessions) */
+  const [regionRaw, setRegion] = useStoredString("airscope:region", "etsi");
+  const region = regionRaw as RegRegion;
+  const [avoidDfsRaw, setAvoidDfsRaw] = useStoredString("airscope:avoid-dfs", "0");
+  const avoidDfs = avoidDfsRaw === "1";
+  const setAvoidDfs = useCallback(
+    (v: boolean) => setAvoidDfsRaw(v ? "1" : "0"),
+    [setAvoidDfsRaw]
+  );
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   /** how long the device-side tool has been collecting, seconds */
@@ -101,14 +111,15 @@ export function useScanner() {
 
   const tickRef = useRef(0);
   // band/range are read by the stream consumer without restarting the stream
-  const paramsRef = useRef<{ band: Band; range: [number, number]; width: number }>({
-    band,
-    range,
-    width,
-  });
+  const paramsRef = useRef<{
+    band: Band;
+    range: [number, number];
+    width: number;
+    region: RegRegion;
+  }>({ band, range, width, region });
   useEffect(() => {
-    paramsRef.current = { band, range, width };
-  }, [band, range, width]);
+    paramsRef.current = { band, range, width, region };
+  }, [band, range, width, region]);
 
   // stable color slot per network (first-seen order, max 8) so colors follow
   // the entity, not its current rank in the list
@@ -306,7 +317,7 @@ export function useScanner() {
 
       // congestion as a function of centre frequency, at the measurement's
       // own resolution — superchannel radios are not bound to the 20 MHz grid
-      const ctx = makeScoreContext(networks, usage, regions);
+      const ctx = makeScoreContext(networks, usage, regions, paramsRef.current.region);
       const channels = congestionProfile(ctx, b, min, max, paramsRef.current.width);
       const noiseFloor = Math.round(
         usage.length > 0
@@ -505,17 +516,19 @@ export function useScanner() {
     const ctx = makeScoreContext(
       snapshot.networks,
       snapshot.usage,
-      snapshot.interference
+      snapshot.interference,
+      region
     );
     const rec = recommend(ctx, snapshot.rangeMin, snapshot.rangeMax, snapshot.band, {
       width: snapshot.width,
       // hold the previous pick unless a rival clearly beats it, so the
       // headline frequency does not flicker between near-equal candidates
       preferFreq: lastRecFreq.current,
+      avoidDfs,
     });
     lastRecFreq.current = rec?.freq ?? null;
     return rec;
-  }, [snapshot]);
+  }, [snapshot, region, avoidDfs]);
 
   const avgCongestion = useMemo(
     () => (snapshot ? averageCongestion(snapshot.channels) : 0),
@@ -585,6 +598,10 @@ export function useScanner() {
     setMode: selectMode,
     width,
     setWidth,
+    region,
+    setRegion,
+    avoidDfs,
+    setAvoidDfs,
     scanning,
     setScanning,
     scanError,

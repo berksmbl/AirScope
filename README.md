@@ -44,6 +44,17 @@ channel recommendation engine.
   (20/40/80 MHz) rescores the whole profile; hovering any point shows the
   full breakdown (airtime typical/peak, burstiness, noise floor, neighbours,
   sample count and confidence).
+- **Spectrum rules (DFS / CAC / EIRP)** — a regulatory ribbon above the
+  congestion strip, on the same frequency scale, showing what each slice
+  *costs* beyond congestion: colour carries the radar hold-off (free ·
+  DFS 60 s CAC · DFS 10 min CAC in the weather-radar band · not allocated)
+  and the inline label the EIRP ceiling. Rules resolve worst-case across a
+  channel's whole width, so a 40 MHz channel clipping the weather-radar
+  band inherits its 10-minute CAC and one straddling a boundary takes the
+  lower power limit. ETSI / FCC tables, or Off. The recommendation
+  never suggests an unallocated slice, and an opt-in *Prefer channels
+  without DFS* biases it away from radar-protected spectrum. Static data —
+  no extra scanning, so subscribers are never disturbed.
 - **Non-Wi-Fi interference detection** — spectrum regions whose energy the
   detected networks cannot explain (microwave ovens, radar, analog senders,
   non-802.11 links) are flagged as chips under the heatmap, marked on the
@@ -124,6 +135,15 @@ Notes:
   username, and port — never passwords.
 - The plain API (8728) is unencrypted; use this tool on a trusted management
   network.
+- The DFS/CAC and EIRP tables are a **planning aid, not a compliance
+  statement** — national licensing differs, especially for 5.7–5.9 GHz
+  fixed links. Verify against your own licence before moving a sector.
+- RouterOS v7 is supported. v7 answers an empty query with an `!empty`
+  sentence that the (discontinued) `node-routeros` client throws on, from
+  inside the socket handler where no `try/catch` can reach it;
+  `src/lib/rosPatch.ts` swallows it so the trailing `!done` closes the
+  channel normally. Many v7 devices still run the legacy `wireless`
+  package, so the scan and frequency-monitor tools work there too.
 - Known limitation: one radio, one tool — if two browser sessions run
   *different* modes against the same interface, they will fight over the
   radio. Same-mode sessions share the server's monitor safely.
@@ -159,6 +179,7 @@ src/
     ├── mikrotik.ts               # RouterOS API pool, continuous scan/usage monitors (server)
     ├── analysis.ts               # congestion scoring, interference detection, recommendation
     ├── bands.ts                  # band/channel definitions
+    ├── regulatory.ts             # DFS/CAC + EIRP tables, worst-case resolver
     ├── clientStore.ts            # SSR-safe localStorage state
     └── types.ts                  # shared data model
 ```

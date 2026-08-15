@@ -1,11 +1,19 @@
 "use client";
 
-import { Activity, HardDriveDownload, Pause, Play, SlidersHorizontal, Undo2 } from "lucide-react";
+import {
+  Activity,
+  Check,
+  HardDriveDownload,
+  Pause,
+  Play,
+  SlidersHorizontal,
+  Undo2,
+} from "lucide-react";
 import { Button, Card, Chip, Field, Segmented } from "./ui";
 import { BANDS, BAND_ORDER } from "@/lib/bands";
-import { clamp } from "@/lib/utils";
+import { clamp, cn } from "@/lib/utils";
 import type { Scanner } from "@/hooks/useScanner";
-import type { Band, ScanMode } from "@/lib/types";
+import type { Band, RegRegion, ScanMode } from "@/lib/types";
 
 function DualRange({
   min,
@@ -89,6 +97,10 @@ export function ScanControls({ scanner }: { scanner: Scanner }) {
     scanListInfo,
     applyScanListToDevice,
     restoreDeviceScanList,
+    region,
+    setRegion,
+    avoidDfs,
+    setAvoidDfs,
   } = scanner;
 
   const def = BANDS[band];
@@ -159,6 +171,42 @@ export function ScanControls({ scanner }: { scanner: Scanner }) {
             onChange={setMode}
           />
         </Field>
+
+        <Field label="Spectrum rules">
+          <Segmented<RegRegion>
+            options={[
+              { value: "etsi", label: "ETSI" },
+              { value: "fcc", label: "FCC" },
+              { value: "off", label: "Off" },
+            ]}
+            value={region}
+            onChange={setRegion}
+          />
+        </Field>
+
+        {region !== "off" && (
+          <button
+            type="button"
+            onClick={() => setAvoidDfs(!avoidDfs)}
+            title="Steer the recommendation away from radar-protected channels — a radar hit drops the sector and re-entry costs a full CAC (10 minutes in the weather-radar band)"
+            className={cn(
+              "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[12px] transition-colors",
+              avoidDfs
+                ? "border-accent/50 bg-accent/10 text-ink"
+                : "border-line bg-panel-2 text-ink-2 hover:border-accent/30"
+            )}
+          >
+            <span
+              className={cn(
+                "grid size-4 shrink-0 place-items-center rounded border",
+                avoidDfs ? "border-accent bg-accent text-white" : "border-line-strong"
+              )}
+            >
+              {avoidDfs && <Check size={11} strokeWidth={3} />}
+            </span>
+            Prefer channels without DFS
+          </button>
+        )}
 
         <Button
           variant={scanning ? "danger" : "primary"}

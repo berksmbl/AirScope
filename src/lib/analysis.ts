@@ -1,4 +1,5 @@
 import { BANDS, channelForFrequency } from "./bands";
+import { cacLabel, regulatoryFor } from "./regulatory";
 import { clamp } from "./utils";
 import type {
   Band,
@@ -8,6 +9,7 @@ import type {
   FreqUsagePoint,
   InterferenceRegion,
   Recommendation,
+  RegRegion,
   SpectrumPoint,
 } from "./types";
 
@@ -46,12 +48,15 @@ export interface ScoreContext {
   interference: InterferenceRegion[];
   /** quietest measured noise floor in the sweep, dBm — the reference for the noise penalty */
   refNoise: number | null;
+  /** rule set each candidate window is judged against */
+  region: RegRegion;
 }
 
 export function makeScoreContext(
   networks: DetectedNetwork[],
   usage: FreqUsagePoint[],
-  interference: InterferenceRegion[] = []
+  interference: InterferenceRegion[] = [],
+  region: RegRegion = "off"
 ): ScoreContext {
   let refNoise: number | null = null;
   for (const u of usage) {
@@ -59,7 +64,7 @@ export function makeScoreContext(
       refNoise = u.noise;
     }
   }
-  return { networks, usage, interference, refNoise };
+  return { networks, usage, interference, refNoise, region };
 }
 
 const confidenceOf = (samples: number): Confidence =>
@@ -185,6 +190,7 @@ export function scoreWindow(center: number, width: number, ctx: ScoreContext): C
     strongest,
     samples,
     confidence: confidenceOf(samples),
+    reg: regulatoryFor(center - half, center + half, ctx.region),
   };
 }
 
@@ -265,6 +271,20 @@ export function detectInterferenceFromUsage(
 const scoreLabel = (score: number) =>
   score < 20 ? "Low interference" : score < 45 ? "Moderate interference" : "Congested";
 
+/**
+ * Fitness surcharge for what a frequency *costs* beyond its congestion:
+ * an unallocated slice is never a suggestion, and a radar hold-off is a
+ * real operational risk — a detection drops the sector and a re-entry
+ * costs a full CAC, ten minutes of it in the weather-radar band.
+ */
+function regPenalty(stat: ChannelStat, avoidDfs?: boolean): number {
+  const reg = stat.reg;
+  if (!reg) return 0;
+  if (!reg.allowed) return 1000; // effectively excluded, still ranked last
+  if (!avoidDfs || !reg.dfs) return 0;
+  return reg.cacSec >= 600 ? 25 : 10;
+}
+
 /** the finest candidate spacing the measurements can honestly support */
 function candidateStep(usage: FreqUsagePoint[]): number {
   if (usage.length < 2) return 5;
@@ -298,6 +318,8 @@ export function recommend(
     /** currently shown pick — kept unless a rival wins by `margin` (anti-flap) */
     preferFreq?: number | null;
     margin?: number;
+    /** steer away from radar-protected channels, worst offenders first */
+    avoidDfs?: boolean;
   } = {}
 ): Recommendation | null {
   const width = opts.width ?? 20;
@@ -322,7 +344,13 @@ export function recommend(
       const s = scoreWindow(sub, 20, ctx);
       if (!worst || s.score > worst.score) worst = s;
     }
-    return { ...(worst as ChannelStat), freq: center, width: w };
+    // congestion is the worst 20 MHz part, but the rules span the whole block
+    return {
+      ...(worst as ChannelStat),
+      freq: center,
+      width: w,
+      reg: regulatoryFor(center - w / 2, center + w / 2, ctx.region),
+    };
   };
 
   const scored = centers(width)
@@ -333,7 +361,7 @@ export function recommend(
         : 500;
       // distance bonus caps at 100 MHz away
       const distanceBonus = clamp(nearestStrong, 0, 100) / 100;
-      return { ...c, fitness: c.score - distanceBonus * 8 };
+      return { ...c, fitness: c.score - distanceBonus * 8 + regPenalty(c, opts.avoidDfs) };
     })
     .sort((a, b) => a.fitness - b.fitness);
 
@@ -368,6 +396,11 @@ export function recommend(
   }
   if (best.burst >= 25) reason += `, bursty (+${Math.round(best.burst)}%)`;
   if (best.nonWifi) reason += " — carries non-Wi-Fi energy";
+  if (best.reg && !best.reg.allowed) {
+    reason += " · ⚠ no allocation for this service here";
+  } else if (best.reg?.dfs) {
+    reason += ` · needs DFS, ${cacLabel(best.reg.cacSec)} CAC before transmit`;
+  }
   if (best.confidence === "low") reason += " · still gathering samples";
 
   // Wider bonded channels than the deployed width, for planning ahead
@@ -375,15 +408,20 @@ export function recommend(
   for (const w of [40, 80]) {
     if (w <= width || rangeMax - rangeMin < w) continue;
     let bestBlock: Recommendation["blocks"][number] | null = null;
+    let bestFitness = Infinity;
     for (const center of centers(w)) {
       const s = worstSub(center, w);
-      if (!bestBlock || s.score < bestBlock.score) {
+      // a wide block straddling an unallocated slice is not a plan
+      const fitness = s.score + regPenalty(s, opts.avoidDfs);
+      if (fitness < bestFitness) {
+        bestFitness = fitness;
         bestBlock = {
           width: w,
           freq: center,
           from: center - w / 2,
           to: center + w / 2,
           score: s.score,
+          reg: s.reg,
         };
       }
     }

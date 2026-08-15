@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Card, Chip } from "./ui";
 import { heatColor } from "./ChannelHeatmap";
+import { cacLabel, eirpLabel } from "@/lib/regulatory";
 import type { Scanner } from "@/hooks/useScanner";
 
 export function RecommendationCard({ scanner }: { scanner: Scanner }) {
@@ -58,6 +59,28 @@ export function RecommendationCard({ scanner }: { scanner: Scanner }) {
               >
                 {recommendation.confidence} confidence
               </Chip>
+              {recommendation.stat.reg && (
+                <Chip
+                  color={
+                    !recommendation.stat.reg.allowed
+                      ? "critical"
+                      : recommendation.stat.reg.cacSec >= 600
+                        ? "critical"
+                        : recommendation.stat.reg.dfs
+                          ? "warn"
+                          : "good"
+                  }
+                  title={recommendation.stat.reg.label}
+                >
+                  {!recommendation.stat.reg.allowed
+                    ? "not allocated"
+                    : recommendation.stat.reg.dfs
+                      ? `DFS ${cacLabel(recommendation.stat.reg.cacSec)}`
+                      : "no DFS"}
+                  {recommendation.stat.reg.allowed &&
+                    ` · ${eirpLabel(recommendation.stat.reg.maxEirpDbm)}`}
+                </Chip>
+              )}
             </div>
             <div className="mt-1 text-[12px] text-ink-2">
               {recommendation.channel !== null && `Channel ${recommendation.channel} · `}
@@ -120,7 +143,7 @@ export function RecommendationCard({ scanner }: { scanner: Scanner }) {
                       onClick={() =>
                         setFocus(active ? null : { kind: "channel", key: b.freq })
                       }
-                      title={`Cleanest contiguous ${b.width} MHz block — scored by its busiest member channel`}
+                      title={`Cleanest contiguous ${b.width} MHz block — scored by its busiest member channel${b.reg ? ` · ${b.reg.label}` : ""}`}
                       className={`flex items-center gap-2.5 rounded-lg border px-3 py-1.5 text-[12.5px] transition-colors ${
                         active
                           ? "border-[var(--accent)] bg-accent/10"
@@ -135,6 +158,23 @@ export function RecommendationCard({ scanner }: { scanner: Scanner }) {
                       <span className="mono text-ink-2">
                         {b.from}–{b.to}
                       </span>
+                      {b.reg && (
+                        <span
+                          className={`text-[10.5px] ${
+                            !b.reg.allowed || b.reg.cacSec >= 600
+                              ? "text-critical"
+                              : b.reg.dfs
+                                ? "text-warn"
+                                : "text-good"
+                          }`}
+                        >
+                          {!b.reg.allowed
+                            ? "blocked"
+                            : b.reg.dfs
+                              ? `DFS ${cacLabel(b.reg.cacSec)}`
+                              : "no DFS"}
+                        </span>
+                      )}
                       <span className="mono ml-auto text-[11.5px] text-ink-2">
                         worst {b.score}/100
                       </span>

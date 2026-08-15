@@ -3,14 +3,67 @@
 import { useMemo, useState } from "react";
 import { Grid3X3, Radio } from "lucide-react";
 import { Card, Segmented } from "./ui";
+import { cacLabel, eirpLabel, zonesIn } from "@/lib/regulatory";
 import { cn, lerpColor } from "@/lib/utils";
 import type { Scanner } from "@/hooks/useScanner";
-import type { ChannelStat } from "@/lib/types";
+import type { ChannelStat, RegZone } from "@/lib/types";
 
 /** green (clean) → yellow (moderate) → red (congested) */
 const HEAT_STOPS = ["#0ca30c", "#7ab00d", "#fab219", "#ec835a", "#d03b3b"];
 
 export const heatColor = (score: number) => lerpColor(HEAT_STOPS, score / 100);
+
+/**
+ * What a frequency costs beyond congestion: colour carries the radar
+ * hold-off (the operational risk), the inline text the power ceiling.
+ */
+function zoneStyle(z: RegZone): React.CSSProperties {
+  if (!z.allowed) {
+    return {
+      background:
+        "repeating-linear-gradient(45deg, var(--panel-3) 0 4px, transparent 4px 8px)",
+    };
+  }
+  const tint = z.cacSec >= 600 ? "--critical" : z.dfs ? "--warn" : "--good";
+  const pct = z.cacSec >= 600 ? "30%" : z.dfs ? "26%" : "18%";
+  return { backgroundColor: `color-mix(in srgb, var(${tint}) ${pct}, transparent)` };
+}
+
+const zoneText = (z: RegZone): string =>
+  !z.allowed
+    ? "not allocated"
+    : `${eirpLabel(z.maxEirpDbm)}${z.dfs ? ` · DFS ${cacLabel(z.cacSec)}` : ""}`;
+
+function RegulatoryRibbon({
+  zones,
+  pctOf,
+}: {
+  zones: RegZone[];
+  pctOf: (f: number) => number;
+}) {
+  return (
+    <div className="relative mb-1 h-4 overflow-hidden rounded border border-line">
+      {zones.map((z) => {
+        const left = pctOf(z.from);
+        const w = pctOf(z.to) - left;
+        return (
+          <span
+            key={`${z.from}-${z.to}`}
+            className="absolute inset-y-0 grid place-items-center overflow-hidden border-r border-line/60 px-1"
+            style={{ left: `${left}%`, width: `${w}%`, ...zoneStyle(z) }}
+            title={`${z.from}–${z.to} MHz · ${z.label}${z.allowed ? ` · max ${eirpLabel(z.maxEirpDbm)} EIRP${z.dfs ? ` · DFS with ${cacLabel(z.cacSec)} CAC` : " · no DFS"}${z.indoorOnly ? " · indoor only" : ""}` : " · not allocated for this service"}${z.note ? ` — ${z.note}` : ""}`}
+          >
+            {w > 11 && (
+              <span className="mono truncate text-[9px] leading-none text-ink-2">
+                {zoneText(z)}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 function Tooltip({ c, leftPct }: { c: ChannelStat; leftPct: number }) {
   // keep the card inside the panel at both ends of the strip
@@ -68,6 +121,35 @@ function Tooltip({ c, leftPct }: { c: ChannelStat; leftPct: number }) {
         </span>
       </div>
       {c.nonWifi && <div className="mt-0.5 text-warn">⚠ non–Wi-Fi energy</div>}
+      {c.reg && (
+        <div
+          className={cn(
+            "mt-1 border-t border-line pt-1",
+            !c.reg.allowed
+              ? "text-critical"
+              : c.reg.cacSec >= 600
+                ? "text-critical"
+                : c.reg.dfs
+                  ? "text-warn"
+                  : "text-ink-2"
+          )}
+        >
+          {!c.reg.allowed ? (
+            <>⚠ {c.reg.label}</>
+          ) : (
+            <>
+              {c.reg.zones.map((z) => z.label).join(" + ")} · max{" "}
+              {eirpLabel(c.reg.maxEirpDbm)}
+              <div>
+                {c.reg.dfs
+                  ? `DFS — ${cacLabel(c.reg.cacSec)} CAC before transmit`
+                  : "no DFS, no radar hold-off"}
+                {c.reg.indoorOnly && " · indoor only"}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -85,6 +167,7 @@ export function ChannelHeatmap({ scanner }: { scanner: Scanner }) {
     width,
     setWidth,
     range,
+    region,
   } = scanner;
   const profile = useMemo(() => snapshot?.channels ?? [], [snapshot]);
   const active = sector?.channel ?? null;
@@ -101,6 +184,11 @@ export function ChannelHeatmap({ scanner }: { scanner: Scanner }) {
 
   const pctOf = (freq: number) =>
     ((freq - range[0]) / Math.max(1, range[1] - range[0])) * 100;
+
+  const zones = useMemo(
+    () => zonesIn(range[0], range[1], region),
+    [range, region]
+  );
 
   // the point under the shared crosshair — also fires when hovering the
   // spectrum or usage chart, so all four views explain the same frequency
@@ -158,6 +246,9 @@ export function ChannelHeatmap({ scanner }: { scanner: Scanner }) {
             Congestion of a {width} MHz channel centred at each frequency — stepped at
             the measurement resolution, since a superchannel radio can sit anywhere.
           </p>
+
+          {/* what the spectrum costs, on the same frequency scale */}
+          {zones.length > 0 && <RegulatoryRibbon zones={zones} pctOf={pctOf} />}
 
           {/* sliding-window congestion strip — the tooltip lives outside the
               clipped strip so it is not cut off at the top edge */}
@@ -250,6 +341,44 @@ export function ChannelHeatmap({ scanner }: { scanner: Scanner }) {
             )}
             <span className="ml-auto">hover a point for the full breakdown</span>
           </div>
+
+          {/* what the ribbon's colours mean */}
+          {zones.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-1.5 text-[10.5px] text-ink-3">
+              <span className="section-label">Spectrum rules</span>
+              <span className="flex items-center gap-1">
+                <span
+                  className="inline-block h-2.5 w-4 rounded-sm"
+                  style={zoneStyle({ allowed: true, dfs: false, cacSec: 0 } as RegZone)}
+                />
+                free to use
+              </span>
+              <span className="flex items-center gap-1">
+                <span
+                  className="inline-block h-2.5 w-4 rounded-sm"
+                  style={zoneStyle({ allowed: true, dfs: true, cacSec: 60 } as RegZone)}
+                />
+                DFS · 60 s CAC
+              </span>
+              <span className="flex items-center gap-1">
+                <span
+                  className="inline-block h-2.5 w-4 rounded-sm"
+                  style={zoneStyle({ allowed: true, dfs: true, cacSec: 600 } as RegZone)}
+                />
+                DFS · 10 min CAC
+              </span>
+              <span className="flex items-center gap-1">
+                <span
+                  className="inline-block h-2.5 w-4 rounded-sm border border-line"
+                  style={zoneStyle({ allowed: false } as RegZone)}
+                />
+                not allocated
+              </span>
+              <span className="ml-auto italic">
+                planning aid — verify against your licence
+              </span>
+            </div>
+          )}
         </div>
       )}
 
