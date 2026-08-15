@@ -15,7 +15,13 @@ WORKDIR /app
 # node-routeros is plain JS, but Alpine's musl still wants this shim for
 # some prebuilt Node addons pulled in by the toolchain
 RUN apk add --no-cache libc6-compat
-# the glob keeps the build working if a tarball ships without a lockfile
+# the glob keeps the build working if a tarball ships without a lockfile.
+#
+# Tailwind v4 loads native binaries (oxide, lightningcss) and npm records
+# only the current platform's in the lockfile — one generated on Windows
+# would leave `npm ci` here with no musl build and fail at `next build`.
+# package.json therefore declares the linux-musl variants as explicit
+# optionalDependencies; they must be bumped together with tailwindcss.
 COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 

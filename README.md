@@ -139,6 +139,12 @@ Notes:
   fight over the same radio.
 - The image is Next.js standalone output on Alpine, runs as a non-root
   user, and ships a health check on the web port.
+- Tailwind v4 compiles CSS through native binaries (`@tailwindcss/oxide`,
+  `lightningcss`), and npm writes only the building platform's variant into
+  the lockfile. `package.json` therefore lists the `linux-*-musl` builds as
+  explicit `optionalDependencies` so `npm ci` inside the container finds
+  them; **bump those pins whenever you bump `tailwindcss`**, or the image
+  build will fail with `Cannot find module '../lightningcss.linux-x64-musl.node'`.
 
 ### Connecting a real MikroTik
 
