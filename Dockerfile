@@ -15,8 +15,9 @@ WORKDIR /app
 # node-routeros is plain JS, but Alpine's musl still wants this shim for
 # some prebuilt Node addons pulled in by the toolchain
 RUN apk add --no-cache libc6-compat
-COPY package.json package-lock.json ./
-RUN npm ci
+# the glob keeps the build working if a tarball ships without a lockfile
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
 # ── builder: compile the app ────────────────────────────────────────────
 FROM node:${NODE_VERSION} AS builder
