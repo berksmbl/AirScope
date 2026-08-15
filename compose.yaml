@@ -1,0 +1,28 @@
+services:
+  airscope:
+    build: .
+    image: airscope:latest
+    container_name: airscope
+    restart: unless-stopped
+
+    # host:container — change the host side if 3000 is taken (on Windows,
+    # Hyper-V often reserves it)
+    ports:
+      - "3000:3000"
+
+    environment:
+      # the container reaches your routers over normal outbound routing;
+      # nothing needs to be published for that
+      TZ: Europe/Istanbul
+
+    # The server keeps RouterOS sessions and sweep state in memory, so a
+    # single replica per site is intentional — see the note in Dockerfile.
+    deploy:
+      replicas: 1
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

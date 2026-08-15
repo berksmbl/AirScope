@@ -112,6 +112,34 @@ npm run dev
 Open http://localhost:3000 and connect to your router, then press
 **Start scan**.
 
+### Running with Docker
+
+```bash
+docker compose up -d --build
+```
+
+Then open http://localhost:3000. To use a different host port (Windows often
+reserves 3000), edit the `ports` mapping in `compose.yaml`.
+
+Without compose:
+
+```bash
+docker build -t airscope .
+docker run -d --name airscope -p 3000:3000 --restart unless-stopped airscope
+```
+
+Notes:
+
+- The container reaches your routers through normal outbound routing, so
+  nothing extra is needed as long as the Docker host can reach the
+  management network. No ports besides the web UI are published.
+- **Run a single instance per site.** The server keeps the RouterOS
+  sessions and the accumulating sweep state in memory; a second replica
+  would open its own scan / frequency-monitor stream and the two would
+  fight over the same radio.
+- The image is Next.js standalone output on Alpine, runs as a non-root
+  user, and ships a health check on the web port.
+
 ### Connecting a real MikroTik
 
 1. Enable the API service on the router: `/ip service enable api` (port 8728).
@@ -151,6 +179,8 @@ Notes:
 ## Architecture
 
 ```
+Dockerfile                        # multi-stage build → non-root standalone image
+compose.yaml                      # one-command deployment
 src/
 ├── app/
 │   ├── page.tsx                  # dashboard composition
