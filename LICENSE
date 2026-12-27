@@ -1,0 +1,150 @@
+AirScope Community License
+Version 1.0
+Copyright (c) 2026 Berk Sümbül
+
+IMPORTANT: This is a custom source-available license, not an OSI-approved
+open-source license. It is intended to permit free use, modification, and
+redistribution while prohibiting the sale or paid distribution of the
+Software and Derivative Works.
+
+1. Definitions
+
+"Licensor" means Berk Sümbül, the original copyright holder of AirScope.
+
+"Software" means the AirScope source code and accompanying materials
+distributed by the Licensor under this License.
+
+"Derivative Work" means a modified version of the Software, or a work that
+incorporates a substantial portion of the Software or is based on it.
+
+"Distribute" means to publish, provide, transfer, or otherwise make the
+Software or a Derivative Work available to another person or organization,
+whether by download, physical media, a hosted repository, or another method.
+
+2. Permission to Use, Modify, and Share
+
+Subject to the conditions in this License, the Licensor grants you a
+worldwide, non-exclusive, royalty-free, perpetual (for the duration of
+applicable copyright), and irrevocable license to:
+
+a. use and run the Software for personal, educational, research, and
+   business purposes, including within commercial ISP and WISP operations;
+
+b. inspect, copy, modify, and create Derivative Works;
+
+c. fork the Software and publish or Distribute the Software and Derivative
+   Works, provided that no fee or other payment is charged for access to,
+   receipt of, or the right to use the Software or Derivative Work; and
+
+d. allow others to exercise the rights granted under this License.
+
+3. No Sale or Paid Software Distribution
+
+You may not, directly or indirectly:
+
+a. sell, rent, lease, sublicense for a fee, or otherwise commercially
+   distribute the Software or a Derivative Work;
+
+b. charge a purchase price, license fee, subscription fee, access fee, or
+   other payment for the Software or a Derivative Work;
+
+c. make the Software or a Derivative Work available as a paid download,
+   paid hosted application, or paid software-as-a-service offering; or
+
+d. bundle the Software or a Derivative Work with a product or service where
+   payment is required specifically to obtain access to, or the right to use,
+   the Software or Derivative Work.
+
+For clarity, using the Software in a business that earns revenue, including
+an ISP or WISP, is permitted. Charging customers for internet access or
+other services provided by that business is not a violation of this License
+merely because the business uses the Software.
+
+This section does not prohibit charging separately for optional professional
+services such as installation, configuration, training, consulting, or
+technical support, provided that the fee is for the service itself and is
+not a disguised charge for access to, a copy of, or a license to use the
+Software or a Derivative Work.
+
+4. Conditions for Redistribution
+
+If you Distribute the Software or a Derivative Work, you must:
+
+a. provide it free of charge;
+
+b. include a copy of this License;
+
+c. retain all existing copyright, authorship, attribution, and license
+   notices in the source code and accompanying materials;
+
+d. clearly identify the changes you made, including a reasonable description
+   of significant modifications; and
+
+e. license the Derivative Work as a whole under this AirScope Community
+   License, without adding terms that restrict the rights granted by this
+   License or conflict with its no-sale requirements.
+
+You may choose your own name and branding for your independent fork, subject
+to Section 5.
+
+5. Names, Trademarks, and Endorsement
+
+This License does not grant permission to use the names "AirScope" or
+"Berk Sümbül", or any associated logos or trademarks, in a way that suggests
+that your fork or Derivative Work is the official AirScope project or is
+endorsed by the Licensor.
+
+You may truthfully state that your work is based on AirScope, provided that
+you do not imply endorsement and comply with applicable attribution
+requirements. This License does not transfer ownership of any trademark.
+
+6. Contributions
+
+Unless a separate written agreement says otherwise, by intentionally
+submitting a contribution for inclusion in the Software, you agree that
+the contribution is provided under this License and may be used, modified,
+and Distributed as part of the Software under these terms. You retain
+copyright ownership of your contribution.
+
+7. Third-Party Materials
+
+This License applies only to material the Licensor has the right to license.
+Third-party components, libraries, assets, and dependencies remain subject
+to their own licenses and terms. You are responsible for complying with
+those terms.
+
+8. Termination
+
+Your rights under this License terminate automatically if you fail to
+comply with its terms. If the violation is corrected, your rights are
+reinstated, subject to any applicable copyright law and unless the Licensor
+has notified you of termination.
+
+9. Disclaimer of Warranty and Limitation of Liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE
+LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH
+THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+10. Additional Permissions
+
+The Licensor may, at their sole discretion, grant separate written permission
+for uses that are not permitted by this License. Any such permission must
+clearly identify the scope of the additional rights granted.
+
+11. Governing Law
+
+This License is governed by the laws applicable in the jurisdiction where
+the Licensor is domiciled, without regard to conflict-of-law principles,
+except where mandatory law provides otherwise.
+
+12. Entire License
+
+This License sets out the terms under which the Software is made available.
+If any provision is held unenforceable, the remaining provisions will
+continue to apply to the extent permitted by law.
